@@ -1,0 +1,20 @@
+; Godot 4.3 Movie Maker Cutscene Renderer (1080x1920 @ 30fps)
+config_version=5
+
+[application]
+
+config/name="NinjaAdventure Cinematic Cutscene"
+run/main_scene="res://scenes/CutsceneMain.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

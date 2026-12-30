@@ -1,0 +1,68 @@
+name: Render Godot 4.3 Movie Maker Cutscene (NinjaAdventure + Shaders)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-cutscene:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout Cutscene Repo
+        uses: actions/checkout@v4
+
+      - name: Checkout NinjaAdventure (CC0)
+        uses: actions/checkout@v4
+        with:
+          repository: pixel-boy/NinjaAdventure
+          path: ninja_src
+          fetch-depth: 1
+
+      - name: Checkout GDQuest Godot Shaders
+        uses: actions/checkout@v4
+        with:
+          repository: gdquest-demos/godot-shaders
+          path: shaders_src
+          fetch-depth: 1
+
+      - name: Install Display, FFmpeg & Python3
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg python3
+
+      - name: Assemble Godot Cutscene & Auto-Discover CC0 Assets
+        run: |
+          rm -rf game out
+          mkdir -p game/scenes game/scripts out
+          cp project.godot game/project.godot
+          cp scenes/CutsceneMain.tscn game/scenes/CutsceneMain.tscn
+          cp scripts/CutsceneMain.gd game/scripts/CutsceneMain.gd
+          python3 prepare_assets.py
+
+      - name: Import Assets
+        run: |
+          cd game
+          godot --headless --import --quit || true
+
+      - name: Render 10s Cutscene with Movie Maker + Xvfb (OpenGL3)
+        run: |
+          xvfb-run -a godot --path game --rendering-driver opengl3 --write-movie out/cutscene.avi --fixed-fps 30 --quit-after 300 2>&1 || true
+          ls -lh out/
+          if [ ! -f out/cutscene.avi ]; then
+            echo "ERROR: cutscene.avi was not created!"
+            exit 1
+          fi
+          ffmpeg -y -i out/cutscene.avi -c:v libx264 -pix_fmt yuv420p -crf 20 -c:a aac -b:a 160k -movflags +faststart out/ninja-cutscene.mp4
+          ls -lh out/ninja-cutscene.mp4
+
+      - name: Publish MP4 via GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Godot Movie Maker Cutscene (NinjaAdventure + Shaders)
+          body: Rendered 1080x1920 @ 30fps MP4 using Godot 4.3 Movie Maker + Xvfb + FFmpeg with CC0 pixel-boy/NinjaAdventure & gdquest-demos/godot-shaders.
+          files: out/ninja-cutscene.mp4
