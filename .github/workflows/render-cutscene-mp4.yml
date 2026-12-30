@@ -50,7 +50,7 @@ jobs:
 
       - name: Render 10s Cutscene with Movie Maker + Xvfb (OpenGL3)
         run: |
-          xvfb-run -a godot --path game --rendering-driver opengl3 --write-movie out/cutscene.avi --fixed-fps 30 --quit-after 300 2>&1 || true
+          xvfb-run -a godot --path game --rendering-driver opengl3 --write-movie "$PWD/out/cutscene.avi" --fixed-fps 30 --quit-after 300 2>&1 || true
           ls -lh out/
           if [ ! -f out/cutscene.avi ]; then
             echo "ERROR: cutscene.avi was not created!"
